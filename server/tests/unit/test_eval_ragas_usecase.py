@@ -112,6 +112,29 @@ class EvaluateRagasUsecaseTests(unittest.TestCase):
         )
         return path
 
+    def test_no_metrics_fails_before_generation_or_provider_import(self) -> None:
+        chat = _FakeChatUsecase()
+        evaluator = EvaluateRagasUsecase(
+            chat_usecase=chat,
+            eval_answer_relevancy_enabled=False,
+            eval_faithfulness_enabled=False,
+            eval_context_precision_enabled=False,
+            eval_context_recall_enabled=False,
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write_eval_jsonl(Path(tmp))
+            for provider in (None, types.ModuleType("ragas")):
+                with (
+                    self.subTest(installed=provider is not None),
+                    patch.dict(sys.modules, {"ragas": provider}),
+                    patch.object(evaluator, "_run_ragas") as run,
+                ):
+                    with self.assertRaisesRegex(ValueError, "At least one RAGAS metric"):
+                        evaluator.execute(EvaluateRagasRequest(eval_file=path))
+                    run.assert_not_called()
+            self.assertEqual(chat.queries, [])
+            self.assertEqual(list(Path(tmp).iterdir()), [path])
+
     def test_execute_runs_enabled_ragas_metrics(self) -> None:
         fake_chat = _FakeChatUsecase()
         usecase = EvaluateRagasUsecase(

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from kumc_agent.config.load import load_runtime_config
@@ -52,7 +53,6 @@ from kumc_agent.usecases.indexing.build import BuildIndexUsecase
 from kumc_agent.usecases.indexing.rollback import RollbackIndexUsecase
 from kumc_agent.usecases.indexing.update import UpdateIndexUsecase
 from kumc_agent.usecases.warmup.run import WarmupUsecase
-from kumc_agent.utils.migrate_summary_dir import migrate_summery_chunk_dir
 from kumc_agent.utils.reproducibility import runtime_fingerprint
 from kumc_agent.utils.search_trace import SearchTraceRecorder
 
@@ -134,8 +134,14 @@ def _build_summary_chunk_llm(config: RuntimeConfig) -> LLMPort | None:
     )
 
 
-def build_runtime_context(*, base_dir: Path | None = None) -> RuntimeContext:
+def build_runtime_context(
+    *,
+    base_dir: Path | None = None,
+    before_initialize: Callable[[RuntimeConfig], None] | None = None,
+) -> RuntimeContext:
     config = load_runtime_config(base_dir=base_dir)
+    if before_initialize is not None:
+        before_initialize(config)
     trace_recorder = (
         SearchTraceRecorder(
             config.ops.search_trace_path,
@@ -144,7 +150,6 @@ def build_runtime_context(*, base_dir: Path | None = None) -> RuntimeContext:
             backup_count=config.ops.search_trace_backup_count,
         ) if config.ops.search_trace_enabled else None
     )
-    migrate_summery_chunk_dir(base_dir=config.base_dir)
     discord_lifecycle_store = DiscordLifecycleStore(
         root_dir=config.app.raw_dir / "messages",
         tombstone_retention_days=(

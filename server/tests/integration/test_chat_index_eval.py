@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from textwrap import dedent
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
@@ -31,7 +32,7 @@ class _FixtureEncoder:
 
 class ChatIndexEvalIntegrationTests(unittest.TestCase):
     def _write_minimal_project(self, base: Path) -> None:
-        (base / "configs" / "ops").mkdir(parents=True)
+        shutil.copytree(ROOT / "tests" / "fixtures" / "ops", base / "configs" / "ops")
         (base / "assets" / "prompts").mkdir(parents=True)
         (base / "data" / "raw" / "docs").mkdir(parents=True)
         (base / "data" / "eval").mkdir(parents=True)
@@ -47,149 +48,6 @@ class ChatIndexEvalIntegrationTests(unittest.TestCase):
         )
         (base / "assets" / "prompts" / "routing.md").write_text("routing", encoding="utf-8")
 
-        (base / "configs" / "ops" / "app.yaml").write_text(
-            dedent(
-                """
-                app:
-                  command_prefix: "/ai"
-                  index_command_prefix: "/ai build-index"
-                  max_input_characters: 1024
-                  log_level: "INFO"
-                  data_dir: "data"
-                  raw_dir: "data/raw"
-                  chunks_path: "data/chunks/chunks.jsonl"
-                  index_dir: "data/index"
-                  eval_dir: "data/eval"
-                  cache_dir: "data/cache"
-                  answer_record_log_path: "logs/answer_records.jsonl"
-                  source_max_count: 3
-                rag:
-                  routing:
-                    enabled: false
-                  generation:
-                    rag:
-                      provider: "llama"
-                      gemini_model: "gemini-x"
-                      llama_model_path: ""
-                      temperature: 0.0
-                      max_output_tokens: 128
-                      thinking_level: "minimal"
-                      prompt_name: "answer_rag"
-                    no_rag:
-                      provider: "llama"
-                      gemini_model: "gemini-x"
-                      llama_model_path: ""
-                      temperature: 0.0
-                      max_output_tokens: 128
-                      thinking_level: "minimal"
-                      prompt_name: "answer_no_rag"
-                    refusal:
-                      provider: "llama"
-                      gemini_model: "gemini-x"
-                      llama_model_path: ""
-                      temperature: 0.0
-                      max_output_tokens: 128
-                      thinking_level: "minimal"
-                      prompt_name: "answer_refusal"
-                integrations:
-                  openclaw: {enabled: false}
-                  discord: {bot_token: "", source_guild_allow_list: []}
-                  drive: {folder_id: "", google_application_credentials: "", max_files: 0}
-                  crafters_colony: {author_url: "", max_pages: 100, max_articles: 0}
-                  gemini_api_key: ""
-                  gemini_requests_per_minute: 60
-                ops:
-                  search_trace_enabled: true
-                  ragas_metrics:
-                    answer_relevancy_enabled: false
-                    faithfulness_enabled: false
-                    context_precision_enabled: false
-                    context_recall_enabled: false
-                """
-            ).strip()
-            + "\n",
-            encoding="utf-8",
-        )
-        (base / "configs" / "ops" / "providers.yaml").write_text(
-            dedent(
-                """
-                providers:
-                  llm:
-                    provider: "llama"
-                    gemini_model: "gemini-x"
-                    llama_model_path: ""
-                    temperature: 0.0
-                    max_output_tokens: 128
-                    thinking_level: "minimal"
-                    threads: 4
-                    gpu_layers: 0
-                  embeddings:
-                    provider: "local"
-                    model: "e5"
-                    dimensions: 64
-                  reranker:
-                    model: "cross"
-                    enabled: false
-                  function_call:
-                    enabled: false
-                    provider: "gemini"
-                    gemini_model: "gemini-x"
-                    llama_model_path: ""
-                """
-            ).strip()
-            + "\n",
-            encoding="utf-8",
-        )
-        (base / "configs" / "ops" / "security.yaml").write_text(
-            "security:\n  maintenance_command_author_ids: []\n  discord_question_guild_allow_list: []\n",
-            encoding="utf-8",
-        )
-        (base / "configs" / "ops" / "scheduler.yaml").write_text(
-            "scheduler:\n  auto_index_enabled: false\n  auto_index_time: '03:00'\n  auto_index_weekdays: [0]\n",
-            encoding="utf-8",
-        )
-        (base / "configs" / "ops" / "features.yaml").write_text(
-            dedent(
-                """
-                features:
-                  rag: true
-                  indexing: true
-                  eval: true
-                  http: false
-                  recency_mode: "off"
-                  sources:
-                    drive: false
-                    discord: false
-                    hatenablog: false
-                    crafters_colony: false
-                  retrieval:
-                    top_k: 5
-                    dense_top_k: 5
-                    sparse_top_k: 5
-                    rerank_pool_size: 10
-                    mmr_lambda: 0.5
-                    recency_weight_soft: 0.2
-                    recency_weight_hard: 0.5
-                    recency_half_life_days: 30.0
-                """
-            ).strip()
-            + "\n",
-            encoding="utf-8",
-        )
-        (base / "configs" / "ops" / "model.yaml").write_text(
-            dedent(
-                """
-                model:
-                  root_dir: "model"
-                  llm_dir: "model/llm"
-                  embedding_dir: "model/embedding"
-                  cross_encoder_dir: "model/cross-encoder"
-                  ocr_dir: "model/ocr"
-                """
-            ).strip()
-            + "\n",
-            encoding="utf-8",
-        )
         (base / "data" / "raw" / "docs" / "sample.md").write_text(
             "KUMCは京都大学のMinecraftサークルです。例会は土曜日です。",
             encoding="utf-8",
@@ -237,9 +95,38 @@ class ChatIndexEvalIntegrationTests(unittest.TestCase):
                 events = [row for row in trace if row["request_id"] == answer.metadata["request_id"]]
                 self.assertIn("context.final", {row["event"] for row in events})
 
-                eval_result = context.eval_ragas.execute(
-                    EvaluateRagasRequest(eval_file=base / "data" / "eval" / "ragas.jsonl")
+                # Exercise the evaluation pipeline without loading network-backed
+                # tokenizer assets or using the developer's provider settings.
+                metrics = SimpleNamespace(
+                    answer_relevancy=object(), faithfulness=object(),
+                    context_precision=object(), context_recall=object(),
                 )
+                calls = []
+
+                def evaluate(dataset, *, metrics):
+                    calls.append((dataset, metrics))
+                    return SimpleNamespace(scores={"answer_relevancy": 0.75})
+
+                modules = {
+                    "datasets": SimpleNamespace(Dataset=SimpleNamespace(from_list=list)),
+                    "ragas": SimpleNamespace(evaluate=evaluate),
+                    "ragas.metrics": metrics,
+                    "ragas.metrics.base": None,
+                }
+                with (
+                    patch.dict(sys.modules, modules),
+                    patch.object(context.eval_ragas, "_build_ragas_llm", return_value=None),
+                    patch.object(context.eval_ragas, "_build_ragas_embeddings", return_value=None),
+                ):
+                    eval_result = context.eval_ragas.execute(
+                        EvaluateRagasRequest(eval_file=base / "data" / "eval" / "ragas.jsonl")
+                    )
+                self.assertEqual(len(calls), 1)
+                records, selected = calls[0]
+                self.assertEqual(selected, [metrics.answer_relevancy])
+                self.assertEqual(len(records), 1)
+                self.assertTrue(records[0]["answer"])
+                self.assertEqual(eval_result.ragas_metrics, {"answer_relevancy": 0.75})
                 self.assertEqual(eval_result.total, 1)
 
 

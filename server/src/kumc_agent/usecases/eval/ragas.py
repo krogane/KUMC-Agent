@@ -154,6 +154,16 @@ class EvaluateRagasUsecase:
         if request.limit and request.limit > 0:
             items = items[: request.limit]
 
+        # Reject the same invalid configuration before generating answers,
+        # writing caches or importing providers that may fetch tokenizer assets.
+        if items and not any((
+            self._eval_answer_relevancy_enabled,
+            self._eval_faithfulness_enabled,
+            self._eval_context_precision_enabled,
+            self._eval_context_recall_enabled,
+        )):
+            raise ValueError("At least one RAGAS metric must be enabled.")
+
         answer_generation_batch_size = self._resolve_answer_generation_batch_size()
         ragas_batch_size = self._resolve_batch_size(request.ragas_batch_size)
         ragas_max_workers = self._resolve_ragas_max_workers(request.ragas_max_workers)
@@ -718,8 +728,6 @@ class EvaluateRagasUsecase:
         metric_pairs = [
             (name, metric) for name, metric, enabled in metric_options if enabled
         ]
-        if not metric_pairs:
-            raise ValueError("At least one RAGAS metric must be enabled.")
         llm = self._build_ragas_llm()
         if llm is None and MetricWithLLM is not None:
             llm_metric_names = [

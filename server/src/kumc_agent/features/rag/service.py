@@ -43,6 +43,7 @@ from kumc_agent.features.rag.components.retrieval import (
 )
 from kumc_agent.features.rag.components.routing import QueryRouter
 from kumc_agent.infra.retrieval.cross_encoder import CrossEncoderReranker
+from kumc_agent.utils.migrate_summary_dir import summary_chunk_dir
 from kumc_agent.utils.search_trace import (
     SearchTraceRecorder, text_hash, trace_chunks, trace_event, trace_span, traced_answer,
 )
@@ -982,7 +983,7 @@ class RagService:
         chunks_root: Path,
     ) -> dict[tuple[object, ...], list[Chunk]]:
         _ = snapshot_id
-        stage_dir = chunks_root / "summary_chunk"
+        stage_dir = summary_chunk_dir(chunks_root)
         chunks = self._load_stage_chunks(stage_dir)
         mapping: dict[tuple[object, ...], list[Chunk]] = {}
         for chunk in chunks:

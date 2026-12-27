@@ -1,0 +1,10 @@
+# Synthetic volume contract only. No application service or user state.
+services:
+  fixture:
+    profiles: ["contract-only"]
+    image: kumc-contract:fixture-only
+    pull_policy: never
+    network_mode: none
+    entrypoint: ["/bin/false"]
+    volumes:
+      - /app/openclaw-plugins/kumc-rag

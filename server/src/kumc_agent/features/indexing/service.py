@@ -44,6 +44,7 @@ from kumc_agent.features.indexing.progress import (
 from kumc_agent.infra.retrieval.faiss import FaissLikeIndex
 from kumc_agent.infra.retrieval.sudachi_bm25 import SudachiBM25Retriever
 from kumc_agent.infra.storage.filesystem import FileSystemStorage
+from kumc_agent.utils.migrate_summary_dir import summary_chunk_dir
 from kumc_agent.utils.hashing import stable_hash
 
 KEYWORD_CORPUS_SPARSE = "sparse"
@@ -469,7 +470,7 @@ class IndexingService:
         self._first_rec_dir = self._chunks_root / "first_rec_chunk"
         self._second_rec_dir = self._chunks_root / "second_rec_chunk"
         self._sparse_second_rec_dir = self._chunks_root / "sparse_second_rec_chunk"
-        self._summary_dir = self._chunks_root / "summary_chunk"
+        self._summary_dir = summary_chunk_dir(self._chunks_root)
         self._raw_docs_dir = self._raw_dir / "docs"
         self._raw_sheets_dir = self._raw_dir / "sheets"
         self._raw_messages_dir = self._raw_dir / "messages"
@@ -897,8 +898,15 @@ class IndexingService:
         previous_index_dir = self._active_index_dir
         retrieval = self._runtime.features.retrieval
         try:
+            # Preserve an existing staged layout. Fresh snapshots always use
+            # the canonical spelling even when the live tree is legacy.
+            old_summary = self._summary_dir.relative_to(previous_chunks_root)
+            new_summary = summary_chunk_dir(new_chunks_root)
             for name, (_, relative) in chunk_paths.items():
-                setattr(self, name, new_chunks_root / relative)
+                if relative.is_relative_to(old_summary):
+                    setattr(self, name, new_summary / relative.relative_to(old_summary))
+                else:
+                    setattr(self, name, new_chunks_root / relative)
             self._active_index_dir = new_index_dir
             self._storage = FileSystemStorage(
                 chunks_path=new_chunks_root / "chunks.jsonl",

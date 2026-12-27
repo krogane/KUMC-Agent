@@ -9,6 +9,7 @@ import threading
 import time
 from zoneinfo import ZoneInfo
 
+from kumc_agent.config.schema import RuntimeConfig
 from kumc_agent.domain.cancellation import CancellationToken, OperationCancelled
 from kumc_agent.domain.models.answer import Answer
 from kumc_agent.domain.models.retrieval import AccessContext
@@ -394,16 +395,14 @@ def is_discord_chat_access_allowed(
     return bool(access.guild_id and allowed and access.guild_id in allowed)
 
 
-def main() -> None:
-    import discord
-    from kumc_agent.frontends.discord.canary import CanaryChatEntry
-
-    context = build_runtime_context()
+def _check_discord_startup(config: RuntimeConfig) -> None:
+    ownership_check = assert_kumc_runtime_ownership(base_dir=config.base_dir)
+    if not config.integrations.discord.bot_token:
+        raise RuntimeError("KUMC_DISCORD_BOT_TOKEN is not set.")
     configure_logging(
-        context.config.app.log_level,
-        file_path=default_execution_log_path(base_dir=context.config.base_dir),
+        config.app.log_level,
+        file_path=default_execution_log_path(base_dir=config.base_dir),
     )
-    ownership_check = assert_kumc_runtime_ownership(base_dir=context.config.base_dir)
     logger.info(
         "Runtime ownership validated. discord_ingress=kumc "
         "auto_index_scheduler=kumc openclaw_role=cli_backend "
@@ -412,6 +411,12 @@ def main() -> None:
         len(ownership_check.checked_cron_paths),
     )
 
+
+def main() -> None:
+    import discord
+    from kumc_agent.frontends.discord.canary import CanaryChatEntry
+
+    context = build_runtime_context(before_initialize=_check_discord_startup)
     intents = discord.Intents.default()
     intents.message_content = True
     client = discord.Client(intents=intents)
@@ -1407,11 +1412,8 @@ def main() -> None:
         )
         channel_generation_jobs[channel_id] = job
 
-    token = context.config.integrations.discord.bot_token
-    if not token:
-        raise RuntimeError("KUMC_DISCORD_BOT_TOKEN is not set.")
     try:
-        client.run(token, log_handler=None)
+        client.run(context.config.integrations.discord.bot_token, log_handler=None)
     finally:
         close_context = getattr(context, "close", None)
         if callable(close_context):

@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -51,6 +52,25 @@ class _FakeChatAnswer:
 
 
 class OpenClawRagProgressTests(unittest.TestCase):
+    def _client(self, *, direct_answer: bool = False) -> OpenClawClient:
+        config_dir = ROOT / "configs" / "openclaw"
+        try:
+            (config_dir / "openclaw.json").lstat()
+        except FileNotFoundError:
+            # Only inject the synthetic policy into this test client. Keep the
+            # runtime's fail-closed policy and normal discovery path unchanged.
+            temp = tempfile.TemporaryDirectory()
+            self.addCleanup(temp.cleanup)
+            config_dir = Path(temp.name)
+            fixture = ROOT / "tests" / "fixtures" / "openclaw" / "openclaw.contract.json"
+            (config_dir / "openclaw.json").write_bytes(fixture.read_bytes())
+        return OpenClawClient(
+            enabled=True,
+            agent="main",
+            config_dir=config_dir,
+            rag_direct_answer_enabled=direct_answer,
+        )
+
     def test_direct_answer_request_requires_parent_enable_flag(self) -> None:
         self.assertFalse(
             rag_direct_answer_requested({RAG_DIRECT_ANSWER_ENV: "true"})
@@ -68,7 +88,7 @@ class OpenClawRagProgressTests(unittest.TestCase):
         progress: list[str] = []
         monitor = _OpenClawRagProgressMonitor(progress.append)
         self.addCleanup(monitor.close)
-        client = OpenClawClient(enabled=True, agent="main")
+        client = self._client()
         script = (
             "from kumc_agent.infra.openclaw.progress import emit_rag_progress; "
             "emit_rag_progress('rag_started'); "
@@ -168,11 +188,7 @@ class OpenClawRagProgressTests(unittest.TestCase):
             direct_answer_enabled=True,
         )
         self.addCleanup(monitor.close)
-        client = OpenClawClient(
-            enabled=True,
-            agent="main",
-            rag_direct_answer_enabled=True,
-        )
+        client = self._client(direct_answer=True)
         script = (
             "import time; "
             "from kumc_agent.infra.openclaw.progress import emit_rag_progress; "
@@ -306,7 +322,7 @@ class OpenClawRagProgressTests(unittest.TestCase):
 
     def test_openclaw_turn_forwards_tool_progress_to_callback(self) -> None:
         progress: list[str] = []
-        client = OpenClawClient(enabled=True, agent="main")
+        client = self._client()
 
         def _run_command(cmd, **kwargs):  # noqa: ANN001
             monitor = kwargs["progress_monitor"]
@@ -348,11 +364,7 @@ class OpenClawRagProgressTests(unittest.TestCase):
         self.assertEqual(progress, ["rag", "rag_result_check"])
 
     def test_openclaw_message_exposes_direct_answer_setting(self) -> None:
-        client = OpenClawClient(
-            enabled=True,
-            agent="main",
-            rag_direct_answer_enabled=True,
-        )
+        client = self._client(direct_answer=True)
 
         def _run_command(cmd, **kwargs):  # noqa: ANN001
             monitor = kwargs["progress_monitor"]

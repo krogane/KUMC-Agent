@@ -13,3 +13,7 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+# Keep discovery independent of the other kumc_agent project in the parent.
+testpaths = ["tests"]

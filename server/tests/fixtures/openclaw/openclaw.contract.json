@@ -1,0 +1,78 @@
+{
+  "agents": {
+    "defaults": {
+      "workspace": "${KUMC_AGENT_PROJECT_ROOT}/configs/openclaw"
+    }
+  },
+  "models": {
+    "providers": {
+      "openai": {
+        "agentRuntime": {
+          "id": "openclaw"
+        },
+        "models": [
+          {
+            "id": "gpt-6.1-terra",
+            "name": "GPT-6.1 Terra",
+            "api": "openai-responses",
+            "reasoning": true,
+            "input": [
+              "text"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "plugins": {
+    "enabled": true,
+    "allow": [
+      "kumc-rag",
+      "openai"
+    ],
+    "entries": {
+      "kumc-rag": {
+        "enabled": true
+      }
+    },
+    "load": {
+      "paths": [
+        "${KUMC_AGENT_PROJECT_ROOT}/openclaw-plugins/kumc-rag"
+      ]
+    }
+  },
+  "tools": {
+    "profile": "minimal",
+    "elevated": {
+      "enabled": false
+    },
+    "alsoAllow": [
+      "kumc_rag_query",
+      "web_search"
+    ],
+    "deny": [
+      "session_status",
+      "exec",
+      "process",
+      "code_execution",
+      "read",
+      "write",
+      "edit",
+      "apply_patch",
+      "web_fetch",
+      "x_search",
+      "browser"
+    ],
+    "web": {
+      "search": {
+        "enabled": true,
+        "maxResults": 5,
+        "timeoutSeconds": 15,
+        "cacheTtlMinutes": 15
+      },
+      "fetch": {
+        "enabled": false
+      }
+    }
+  }
+}

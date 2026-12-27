@@ -22,10 +22,10 @@ from kumc_agent.runtime.container import _build_llm_for_route
 
 
 class ModelProfileTests(unittest.TestCase):
-    def test_shipped_config_reaches_structured_responses_requests(self) -> None:
+    def test_fixture_config_reaches_structured_responses_requests(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
-            shutil.copytree(ROOT / "configs" / "ops", base / "configs" / "ops")
+            shutil.copytree(ROOT / "tests" / "fixtures" / "ops", base / "configs" / "ops")
             with patch.dict(os.environ, {
                 "KUMC_OPENAI_API_KEY": "test-key",
                 "KUMC_GEMINI_API_KEY": "test-key",

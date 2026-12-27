@@ -1,5 +1,13 @@
 FROM node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d AS node-runtime
 
+FROM node-runtime AS plugin-build
+WORKDIR /build/kumc-rag
+COPY openclaw-plugins/kumc-rag/package.json openclaw-plugins/kumc-rag/package-lock.json ./
+RUN npm ci --include=dev --ignore-scripts --no-audit --no-fund
+COPY openclaw-plugins/kumc-rag/tsconfig.json ./
+COPY openclaw-plugins/kumc-rag/src/ ./src/
+RUN --network=none npm run build && test -s dist/index.js
+
 FROM python:3.13.7-bookworm@sha256:c900d35aba5fe4c1dc1cd358408baae2902ff2a2926a1d15cc5002c6061ddb2e
 
 ARG OPENCLAW_VERSION=2026.7.1-2
@@ -43,19 +51,29 @@ CrossEncoder('/opt/kumc-models/cross-encoder', local_files_only=True)"
 
 ENV KUMC_RERANKER_MODEL=/opt/kumc-models/cross-encoder
 
-COPY . /app
+COPY openclaw-plugins/kumc-rag/package.json openclaw-plugins/kumc-rag/package-lock.json /app/openclaw-plugins/kumc-rag/
+RUN npm --prefix /app/openclaw-plugins/kumc-rag ci --omit=dev --ignore-scripts --no-audit --no-fund \
+    && ln -sT /usr/local/lib/node_modules/openclaw \
+       /app/openclaw-plugins/kumc-rag/node_modules/openclaw
+COPY openclaw-plugins/kumc-rag/openclaw.plugin.json /app/openclaw-plugins/kumc-rag/
+COPY --from=plugin-build /build/kumc-rag/dist/ /app/openclaw-plugins/kumc-rag/dist/
+COPY src/ /app/src/
+COPY assets/prompts/ /app/assets/prompts/
 
-RUN npm --prefix /app/openclaw-plugins/kumc-rag ci --omit=dev --ignore-scripts \
-    && ln -s /usr/local/lib/node_modules/openclaw \
-       /app/openclaw-plugins/kumc-rag/node_modules/openclaw \
-    && KUMC_AGENT_PROJECT_ROOT=/app \
-       OPENCLAW_CONFIG_PATH=/app/configs/openclaw/openclaw.json \
-       OPENCLAW_STATE_DIR=/tmp/kumc-openclaw-build-validation \
-       openclaw config validate \
-    && KUMC_AGENT_PROJECT_ROOT=/app \
-       OPENCLAW_CONFIG_PATH=/app/configs/openclaw/openclaw.json \
-       OPENCLAW_STATE_DIR=/tmp/kumc-openclaw-build-validation \
-       openclaw plugins inspect kumc-rag --runtime --json \
-    && rm -rf /tmp/kumc-openclaw-build-validation
+# BuildKit exposes only the synthetic policy during this offline check.
+# Supply the deployment configuration separately when starting the container.
+RUN --network=none \
+    --mount=type=bind,source=tests/fixtures/openclaw/openclaw.contract.json,target=/tmp/openclaw.contract.json,ro \
+    --mount=type=tmpfs,target=/tmp/contract-state \
+    export KUMC_AGENT_PROJECT_ROOT=/app \
+           OPENCLAW_CONFIG_PATH=/tmp/openclaw.contract.json \
+           OPENCLAW_STATE_DIR=/tmp/contract-state/state \
+           HOME=/tmp/contract-state \
+    && mkdir -p /app/configs/openclaw \
+    && test -s /app/openclaw-plugins/kumc-rag/dist/index.js \
+    && test ! -e /app/openclaw-plugins/kumc-rag/node_modules/typescript \
+    && test ! -e /app/openclaw-plugins/kumc-rag/node_modules/vitest \
+    && openclaw config validate \
+    && openclaw plugins inspect kumc-rag --runtime --json
 
 CMD ["sh", "-c", "PYTHONPATH=/app/src python -m kumc_agent.frontends.discord.app"]

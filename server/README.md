@@ -327,9 +327,15 @@ PYTHONPATH=src python -m kumc_agent.frontends.http.app
 - `app/data/sparse_second_rec_chunk/*` -> `data/chunks/sparse_second_rec_chunk/*`
 - `app/data/summery_chunk/*` -> `data/chunks/summery_chunk/*`
 
-旧 `app/data` と `app/model` は削除済みです。
+既存データの場所を起動時に変更しません。要約チャンクは同じ階層の `summary_chunk` を優先し、旧形式の `summery_chunk` だけがある場合はその場所を引き続き使用します。新規スナップショットでは `summary_chunk` を使用します。両方がある場合の結合や削除は行いません。シンボリックリンクや通常ファイルが選択先にある場合は停止します。
 
 ## 8. Tests
+
+プロジェクト直下の pytest は別系統の `server/` を収集から除外します。両方を試す場合は、ルートで `python -m pytest`、別のプロセスで `server/` に移動して `python -m pytest` を実行してください。片方が失敗しても、もう一方の結果は別に記録します。
+
+`tests/fixtures/ops/` の6個のYAMLと `tests/fixtures/openclaw/` の契約例は、検証用の架空の設定です。運用設定として使わないでください。`python -m pytest tests/integration/test_startup_safety.py` で、実際のBotを起動せずに設定の不足、起動時の競合、模擬ログイン失敗とデータの保持を確認できます。運用設定の確認は別で行います。
+
+検索から評価までの統合試験では、評価指標を1つ有効にし、外部評価器を代替して呼び出しと結果の受け渡しを検証します。実モデルの回答品質は測定しません。評価対象がある場合は、指標を1つ以上有効にしてください。全て無効な場合は、回答を生成する前に設定エラーを返します。
 
 ```bash
 PYTHONPATH=src python -m unittest discover tests
@@ -371,6 +377,8 @@ pip install -r requirements.txt
 - `.openclaw/openclaw.json` または OpenClaw state に有効な Discord adapter / KUMC index cron がある場合、二重応答・二重 build を避けるため KUMC frontend は起動を拒否します。
 
 ## 11. Docker で OpenClaw を利用する
+
+BuildKit を使用し、ビルドコンテキストを `server/` に限定します。専用ステージがロック済みのTypeScript依存を使ってプラグインを生成します。検証時だけ合成ポリシーを読み取り専用でマウントします。運用YAML、OpenClaw設定、団体固有のプロンプト、認証情報、データと実際のCompose定義はビルド入力から分離し、実行環境で別途用意してください。イメージや依存、モデルの新規取得には外部接続が必要です。以下の既存の起動手順は、非公開の設定と復旧手順を確認した環境を前提にしています。
 
 - `docker-compose.yml` のプロジェクトbind mountを通じて、管理対象config/workspace (`configs/openclaw/`) と専用state (`data/openclaw-state/`) を引き継ぎます。`.openclaw/` は参照・変更しません。
 - `app/.venv` は匿名 volume (`/app/app/.venv`) でマスクしているため、巨大な `.venv` は引き継ぎません。
