@@ -1,0 +1,140 @@
+# 記入用の雛形です。実際の値や個人情報はコミットしないでください。
+# null は未設定を示します。利用前に各項目の型と必須設定を確認してください。
+app:
+  command_prefix: null  # KUMC_COMMAND_PREFIX
+  index_command_prefix: null  # KUMC_INDEX_COMMAND_PREFIX
+  log_level: null  # KUMC_LOG_LEVEL
+  max_input_characters: null  # KUMC_MAX_INPUT_CHARACTERS
+indexing:
+  chunking:
+    first_recursive_chunk_overlap: null  # KUMC_INDEXING_FIRST_RECURSIVE_CHUNK_OVERLAP
+    first_recursive_chunk_size: null  # KUMC_INDEXING_FIRST_RECURSIVE_CHUNK_SIZE
+    second_recursive_chunk_overlap: null  # KUMC_INDEXING_SECOND_RECURSIVE_CHUNK_OVERLAP
+    second_recursive_chunk_size: null  # KUMC_INDEXING_SECOND_RECURSIVE_CHUNK_SIZE
+    summary_batch_size: null  # KUMC_INDEXING_SUMMARY_BATCH_SIZE
+    summary_characters: null  # KUMC_INDEXING_SUMMARY_CHARACTERS
+  refresh:
+    clear_first_recursive_chunk_data: null  # KUMC_CLEAR_FIRST_RECURSIVE_CHUNK_DATA
+    clear_raw_data: null  # KUMC_CLEAR_RAW_DATA
+    clear_second_recursive_chunk_data: null  # KUMC_CLEAR_SECOND_RECURSIVE_CHUNK_DATA
+    clear_summary_chunk_data: null  # KUMC_CLEAR_SUMMARY_CHUNK_DATA
+    update_first_recursive_chunk_data: null  # KUMC_UPDATE_FIRST_RECURSIVE_CHUNK_DATA
+    update_raw_data: null  # KUMC_UPDATE_RAW_DATA
+    update_second_recursive_chunk_data: null  # KUMC_UPDATE_SECOND_RECURSIVE_CHUNK_DATA
+    update_sparse_second_recursive_chunk_data: null  # KUMC_UPDATE_SPARSE_SECOND_RECURSIVE_CHUNK_DATA
+    update_summary_chunk_data: null  # KUMC_UPDATE_SUMMARY_CHUNK_DATA
+  stages:
+    second_recursive_enabled: null  # KUMC_INDEXING_SECOND_RECURSIVE_ENABLED
+    sparse_second_recursive_enabled: null  # KUMC_INDEXING_SPARSE_SECOND_RECURSIVE_ENABLED
+    summary_enabled: null  # KUMC_INDEXING_SUMMARY_ENABLED
+integrations:
+  crafters_colony:
+    author_url: null  # KUMC_CRAFTERS_COLONY_AUTHOR_URL
+    max_articles: null  # KUMC_CRAFTERS_COLONY_MAX_ARTICLES
+    max_pages: null  # KUMC_CRAFTERS_COLONY_MAX_PAGES
+  discord:
+    bot_token: null  # KUMC_DISCORD_BOT_TOKEN
+    source_guild_allow_list: null  # KUMC_DISCORD_SOURCE_GUILD_ALLOW_LIST
+  drive:
+    batch_size: null  # KUMC_DRIVE_BATCH_SIZE
+    download_max_retries: null  # KUMC_DRIVE_DOWNLOAD_MAX_RETRIES
+    download_retry_backoff_multiplier: null  # KUMC_DRIVE_DOWNLOAD_RETRY_BACKOFF_MULTIPLIER
+    download_retry_initial_delay_seconds: null  # KUMC_DRIVE_DOWNLOAD_RETRY_INITIAL_DELAY_SECONDS
+    download_retry_max_delay_seconds: null  # KUMC_DRIVE_DOWNLOAD_RETRY_MAX_DELAY_SECONDS
+    folder_id: null  # KUMC_DRIVE_FOLDER_ID
+    google_application_credentials: null  # KUMC_GOOGLE_APPLICATION_CREDENTIALS
+    max_files: null  # KUMC_DRIVE_MAX_FILES
+    pdf_ocr_model_path: null  # KUMC_DRIVE_PDF_OCR_MODEL_PATH
+  gemini_api_key: null  # KUMC_GEMINI_API_KEY
+  gemini_embedding_requests_per_minute: null  # KUMC_GEMINI_EMBEDDING_REQUESTS_PER_MINUTE
+  gemini_ragas_embedding_requests_per_minute: null  # KUMC_GEMINI_RAGAS_EMBEDDING_REQUESTS_PER_MINUTE
+  gemini_ragas_requests_per_minute: null  # KUMC_GEMINI_RAGAS_REQUESTS_PER_MINUTE
+  gemini_requests_per_minute: null  # KUMC_GEMINI_REQUESTS_PER_MINUTE
+  gemini_summary_requests_per_minute: null  # KUMC_GEMINI_SUMMARY_REQUESTS_PER_MINUTE
+  openai_api_key: null  # KUMC_OPENAI_API_KEY
+  openclaw:
+    agent: null  # KUMC_OPENCLAW_AGENT
+    enabled: null  # KUMC_OPENCLAW_ENABLED
+    model: null  # KUMC_OPENCLAW_MODEL
+ops:
+  answer_record_log_enabled: null  # KUMC_ANSWER_RECORD_LOG_ENABLED
+  answer_record_log_path: null  # KUMC_ANSWER_RECORD_LOG_PATH
+  index_update_estimate_max_minutes: null  # KUMC_INDEX_UPDATE_ESTIMATE_MAX_MINUTES
+  index_update_estimate_min_minutes: null  # KUMC_INDEX_UPDATE_ESTIMATE_MIN_MINUTES
+  ragas_answer_cache_enabled: null  # KUMC_RAGAS_ANSWER_CACHE_ENABLED
+  ragas_answer_cache_path: null  # KUMC_RAGAS_ANSWER_CACHE_PATH
+  ragas_answer_generation_batch_size: null  # KUMC_RAGAS_ANSWER_GENERATION_BATCH_SIZE
+  ragas_batch_size: null  # KUMC_RAGAS_BATCH_SIZE
+  ragas_disable_history_for_eval: null  # KUMC_RAGAS_DISABLE_HISTORY_FOR_EVAL
+  ragas_max_retries: null  # KUMC_RAGAS_MAX_RETRIES
+  ragas_max_workers: null  # KUMC_RAGAS_MAX_WORKERS
+  ragas_metrics:
+    answer_relevancy_enabled: null  # KUMC_RAGAS_METRIC_ANSWER_RELEVANCY_ENABLED
+    context_precision_enabled: null  # KUMC_RAGAS_METRIC_CONTEXT_PRECISION_ENABLED
+    context_recall_enabled: null  # KUMC_RAGAS_METRIC_CONTEXT_RECALL_ENABLED
+    faithfulness_enabled: null  # KUMC_RAGAS_METRIC_FAITHFULNESS_ENABLED
+  ragas_timeout_seconds: null  # KUMC_RAGAS_TIMEOUT_SECONDS
+  warmup_interval_minutes: null  # KUMC_WARMUP_INTERVAL_MINUTES
+rag:
+  fast_model_notice: null  # KUMC_FAST_MODEL_NOTICE
+  generation:
+    no_rag:
+      gemini_model: null  # KUMC_RAG_GENERATION_NO_RAG_GEMINI_MODEL
+      llama_model_path: null  # KUMC_RAG_GENERATION_NO_RAG_LLAMA_MODEL_PATH
+      max_output_tokens: null  # KUMC_RAG_GENERATION_NO_RAG_MAX_OUTPUT_TOKENS
+      prompt_name: null  # KUMC_RAG_GENERATION_NO_RAG_PROMPT_NAME
+      provider: null  # KUMC_RAG_GENERATION_NO_RAG_PROVIDER
+      temperature: null  # KUMC_RAG_GENERATION_NO_RAG_TEMPERATURE
+      thinking_level: null  # KUMC_RAG_GENERATION_NO_RAG_THINKING_LEVEL
+    rag:
+      gemini_model: null  # KUMC_RAG_GENERATION_RAG_GEMINI_MODEL
+      llama_model_path: null  # KUMC_RAG_GENERATION_RAG_LLAMA_MODEL_PATH
+      max_output_tokens: null  # KUMC_RAG_GENERATION_RAG_MAX_OUTPUT_TOKENS
+      prompt_name: null  # KUMC_RAG_GENERATION_RAG_PROMPT_NAME
+      provider: null  # KUMC_RAG_GENERATION_RAG_PROVIDER
+      temperature: null  # KUMC_RAG_GENERATION_RAG_TEMPERATURE
+      thinking_level: null  # KUMC_RAG_GENERATION_RAG_THINKING_LEVEL
+    refusal:
+      gemini_model: null  # KUMC_RAG_GENERATION_REFUSAL_GEMINI_MODEL
+      llama_model_path: null  # KUMC_RAG_GENERATION_REFUSAL_LLAMA_MODEL_PATH
+      max_output_tokens: null  # KUMC_RAG_GENERATION_REFUSAL_MAX_OUTPUT_TOKENS
+      prompt_name: null  # KUMC_RAG_GENERATION_REFUSAL_PROMPT_NAME
+      provider: null  # KUMC_RAG_GENERATION_REFUSAL_PROVIDER
+      temperature: null  # KUMC_RAG_GENERATION_REFUSAL_TEMPERATURE
+      thinking_level: null  # KUMC_RAG_GENERATION_REFUSAL_THINKING_LEVEL
+  history:
+    enabled: null  # KUMC_CHAT_HISTORY_ENABLED
+    max_turns: null  # KUMC_CHAT_HISTORY_MAX_TURNS
+    prompt_additional_turns: null  # KUMC_PROMPT_HISTORY_ADDITIONAL_TURNS
+    prompt_default_turns: null  # KUMC_PROMPT_HISTORY_DEFAULT_TURNS
+    special_channel_custom_instruction: null  # KUMC_SPECIAL_CHANNEL_CUSTOM_INSTRUCTION
+    special_channel_history_limit: null  # KUMC_SPECIAL_CHANNEL_HISTORY_LIMIT
+    special_channel_names: null  # KUMC_SPECIAL_CHANNEL_NAMES
+  prompt_texts:
+    empty_context: null  # PROMPT_EMPTY_CONTEXT
+    empty_history: null  # PROMPT_EMPTY_HISTORY
+    gemini_header_chat_history: null  # PROMPT_GEMINI_HEADER_CHAT_HISTORY
+    gemini_header_circle_info: null  # PROMPT_GEMINI_HEADER_CIRCLE_INFO
+    gemini_header_context: null  # PROMPT_GEMINI_HEADER_CONTEXT
+    gemini_header_instructions: null  # PROMPT_GEMINI_HEADER_INSTRUCTIONS
+    gemini_header_output_format: null  # PROMPT_GEMINI_HEADER_OUTPUT_FORMAT
+    gemini_header_question: null  # PROMPT_GEMINI_HEADER_QUESTION
+    gemini_header_retry_history: null  # PROMPT_GEMINI_HEADER_RETRY_HISTORY
+    history_assistant_prefix: null  # PROMPT_HISTORY_ASSISTANT_PREFIX
+    history_sources_label: null  # PROMPT_HISTORY_SOURCES_LABEL
+    history_user_prefix: null  # PROMPT_HISTORY_USER_PREFIX
+    llama_header_circle_info: null  # PROMPT_LLAMA_HEADER_CIRCLE_INFO
+    llama_header_context: null  # PROMPT_LLAMA_HEADER_CONTEXT
+    llama_header_instructions: null  # PROMPT_LLAMA_HEADER_INSTRUCTIONS
+    llama_header_output_format: null  # PROMPT_LLAMA_HEADER_OUTPUT_FORMAT
+    llama_header_previous_attempt: null  # PROMPT_LLAMA_HEADER_PREVIOUS_ATTEMPT
+    llama_header_question: null  # PROMPT_LLAMA_HEADER_QUESTION
+  routing:
+    enabled: null  # KUMC_RAG_ROUTING_ENABLED
+    gemini_model: null  # KUMC_RAG_ROUTING_GEMINI_MODEL
+    llama_model_path: null  # KUMC_RAG_ROUTING_LLAMA_MODEL_PATH
+    log_enabled: null  # KUMC_RAG_ROUTING_LOG_ENABLED
+    material_search_max_names: null  # KUMC_RAG_MATERIAL_SEARCH_MAX_NAMES
+    max_new_tokens: null  # KUMC_RAG_ROUTING_MAX_NEW_TOKENS
+    provider: null  # KUMC_RAG_ROUTING_PROVIDER
+    temperature: null  # KUMC_RAG_ROUTING_TEMPERATURE

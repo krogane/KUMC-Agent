@@ -1,0 +1,24 @@
+# 記入用の雛形です。実際の値や個人情報はコミットしないでください。
+# null は未設定を示します。利用前に各項目の型と必須設定を確認してください。
+providers:
+  embeddings:
+    dimensions: null  # KUMC_EMBEDDING_DIMENSIONS
+    model: null  # KUMC_EMBEDDING_MODEL
+    provider: null  # KUMC_EMBEDDING_PROVIDER
+  function_call:
+    enabled: null  # KUMC_FUNCTION_CALL_ENABLED
+    gemini_model: null  # KUMC_FUNCTION_CALL_GEMINI_MODEL
+    llama_model_path: null  # KUMC_FUNCTION_CALL_LLAMA_MODEL_PATH
+    provider: null  # KUMC_FUNCTION_CALL_PROVIDER
+  llm:
+    gemini_model: null  # KUMC_LLM_GEMINI_MODEL
+    gpu_layers: null  # KUMC_LLM_GPU_LAYERS
+    llama_model_path: null  # KUMC_LLM_LLAMA_MODEL_PATH
+    max_output_tokens: null  # KUMC_LLM_MAX_OUTPUT_TOKENS
+    provider: null  # KUMC_LLM_PROVIDER
+    temperature: null  # KUMC_LLM_TEMPERATURE
+    thinking_level: null  # KUMC_LLM_THINKING_LEVEL
+    threads: null  # KUMC_LLM_THREADS
+  reranker:
+    enabled: null  # KUMC_RERANKER_ENABLED
+    model: null  # KUMC_RERANKER_MODEL

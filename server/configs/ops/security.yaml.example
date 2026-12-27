@@ -1,0 +1,5 @@
+# 記入用の雛形です。実際の値や個人情報はコミットしないでください。
+# null は未設定を示します。利用前に各項目の型と必須設定を確認してください。
+security:
+  discord_question_guild_allow_list: null  # KUMC_DISCORD_QUESTION_GUILD_ALLOW_LIST
+  maintenance_command_author_ids: null  # KUMC_MAINTENANCE_COMMAND_AUTHOR_IDS

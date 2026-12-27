@@ -1,0 +1,33 @@
+# OpenClaw CLI is managed outside pip:
+# npm install -g --prefix app/.venv openclaw@2026.7.1-2
+discord.py>=2.4,<3
+google-api-python-client
+google-auth
+google-genai
+openai
+httpx
+langchain-community
+langchain-core
+langchain-huggingface
+langchain-text-splitters
+sentence-transformers
+torch
+torchvision
+llama-cpp-python
+python-dotenv
+faiss-cpu
+ragas
+datasets
+numpy
+transformers
+einops
+PyMuPDF
+Pillow
+paddleocr
+paddlepaddle
+sudachipy
+sudachidict_core
+rank-bm25
+jsonref
+PyYAML
+pytest

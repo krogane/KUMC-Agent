@@ -1,0 +1,61 @@
+FROM node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d AS node-runtime
+
+FROM python:3.13.7-bookworm@sha256:c900d35aba5fe4c1dc1cd358408baae2902ff2a2926a1d15cc5002c6061ddb2e
+
+ARG OPENCLAW_VERSION=2026.7.1-2
+
+WORKDIR /app
+
+COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
+COPY --from=node-runtime /usr/local/lib/node_modules /usr/local/lib/node_modules
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgl1 libopus0 \
+    && ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && node -e 'if (process.versions.node !== "24.15.0") process.exit(1)' \
+    && npm install -g "openclaw@${OPENCLAW_VERSION}" \
+    && test "$(node -p 'require("/usr/local/lib/node_modules/openclaw/package.json").version')" = "${OPENCLAW_VERSION}" \
+    && openclaw --version \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+
+ARG CROSS_ENCODER_REVISION=c5ee24cb16019beea0893ab7796b1df96625c6b8
+RUN python -c "from huggingface_hub import snapshot_download; \
+snapshot_download( \
+    repo_id='cross-encoder/ms-marco-MiniLM-L6-v2', \
+    revision='${CROSS_ENCODER_REVISION}', \
+    local_dir='/opt/kumc-models/cross-encoder', \
+    allow_patterns=[ \
+        'config.json', \
+        'model.safetensors', \
+        'tokenizer.json', \
+        'tokenizer_config.json', \
+        'special_tokens_map.json', \
+        'vocab.txt', \
+        'README.md', \
+    ], \
+)"
+RUN python -c "from sentence_transformers import CrossEncoder; \
+CrossEncoder('/opt/kumc-models/cross-encoder', local_files_only=True)"
+
+ENV KUMC_RERANKER_MODEL=/opt/kumc-models/cross-encoder
+
+COPY . /app
+
+RUN npm --prefix /app/openclaw-plugins/kumc-rag ci --omit=dev --ignore-scripts \
+    && ln -s /usr/local/lib/node_modules/openclaw \
+       /app/openclaw-plugins/kumc-rag/node_modules/openclaw \
+    && KUMC_AGENT_PROJECT_ROOT=/app \
+       OPENCLAW_CONFIG_PATH=/app/configs/openclaw/openclaw.json \
+       OPENCLAW_STATE_DIR=/tmp/kumc-openclaw-build-validation \
+       openclaw config validate \
+    && KUMC_AGENT_PROJECT_ROOT=/app \
+       OPENCLAW_CONFIG_PATH=/app/configs/openclaw/openclaw.json \
+       OPENCLAW_STATE_DIR=/tmp/kumc-openclaw-build-validation \
+       openclaw plugins inspect kumc-rag --runtime --json \
+    && rm -rf /tmp/kumc-openclaw-build-validation
+
+CMD ["sh", "-c", "PYTHONPATH=/app/src python -m kumc_agent.frontends.discord.app"]
