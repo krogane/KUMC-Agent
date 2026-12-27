@@ -31,6 +31,7 @@ from kumc_agent.frontends.discord.job_control import (
     request_job_cancellation,
 )
 from kumc_agent.runtime.container import build_runtime_context
+from kumc_agent.runtime.maintenance import MaintenanceGate
 from kumc_agent.runtime.ownership import assert_kumc_runtime_ownership
 from kumc_agent.usecases.chat.entry import ChatEntryRequest, ChatProgressStage
 from kumc_agent.usecases.eval.ragas import EvaluateRagasRequest
@@ -109,6 +110,7 @@ class _DiscordChatRenderer:
         started_at: float,
         edit_interval_seconds: float,
         initial_text: str,
+        maintenance: MaintenanceGate | None = None,
     ) -> None:
         self._message = message
         self._channel = channel
@@ -116,7 +118,8 @@ class _DiscordChatRenderer:
         self._started_at = started_at
         self._edit_interval_seconds = max(0.0, float(edit_interval_seconds))
         self._updates: asyncio.Queue[_ChatRenderUpdate] = asyncio.Queue(maxsize=1)
-        self._task = event_loop.create_task(self._run())
+        launch = event_loop.create_task if maintenance is None else maintenance.spawn
+        self._task = launch(self._run())
         self._pending_worker_lock = threading.Lock()
         self._pending_worker_update: _ChatRenderUpdate | None = None
         self._worker_delivery_scheduled = False
@@ -395,10 +398,12 @@ def is_discord_chat_access_allowed(
     return bool(access.guild_id and allowed and access.guild_id in allowed)
 
 
-def _check_discord_startup(config: RuntimeConfig) -> None:
+def _check_discord_startup(config: RuntimeConfig, *, quiet: bool = False) -> None:
     ownership_check = assert_kumc_runtime_ownership(base_dir=config.base_dir)
     if not config.integrations.discord.bot_token:
         raise RuntimeError("KUMC_DISCORD_BOT_TOKEN is not set.")
+    if quiet:
+        return
     configure_logging(
         config.app.log_level,
         file_path=default_execution_log_path(base_dir=config.base_dir),
@@ -412,11 +417,24 @@ def _check_discord_startup(config: RuntimeConfig) -> None:
     )
 
 
-def main() -> None:
+def main(*, maintenance: MaintenanceGate | None = None) -> None:
     import discord
     from kumc_agent.frontends.discord.canary import CanaryChatEntry
 
-    context = build_runtime_context(before_initialize=_check_discord_startup)
+    # Default entry point stays unchanged. The private harness injects a gate.
+    if maintenance is None:
+        startup = _check_discord_startup
+        admit = lambda fn: fn
+        ingress = admit
+        spawn = asyncio.create_task
+        offload = asyncio.to_thread
+    else:
+        startup = lambda config: _check_discord_startup(config, quiet=True)
+        admit = maintenance.admit
+        ingress = maintenance.ingress
+        spawn = maintenance.spawn
+        offload = maintenance.offload
+    context = build_runtime_context(before_initialize=startup)
     intents = discord.Intents.default()
     intents.message_content = True
     client = discord.Client(intents=intents)
@@ -448,7 +466,8 @@ def main() -> None:
     auto_index_state_store = FileAutoIndexSchedulerStateStore(
         context.config.app.data_dir / "ops" / "auto_index_scheduler.json"
     )
-    auto_index_state_store.validate()
+    if maintenance is None:
+        auto_index_state_store.validate()
 
     def _bot_mention_prefixes() -> tuple[str, ...]:
         ids: set[int] = set()
@@ -778,7 +797,7 @@ def main() -> None:
         if announce_start:
             await _send_status(channel, "インデックス更新を開始します。")
         try:
-            result = await asyncio.to_thread(
+            result = await offload(
                 lambda: context.update_index.execute(
                     UpdateIndexRequest(
                         refresh_sources=True,
@@ -865,7 +884,7 @@ def main() -> None:
         await _send_status(channel, "評価を開始します。")
         try:
             eval_file = context.config.app.eval_dir / "ragas.jsonl"
-            result = await asyncio.to_thread(
+            result = await offload(
                 lambda: context.eval_ragas.execute(
                     EvaluateRagasRequest(
                         eval_file=eval_file,
@@ -960,6 +979,7 @@ def main() -> None:
                 message=progress_message,
                 channel=message.channel,
                 event_loop=event_loop,
+                maintenance=maintenance,
                 started_at=started_at,
                 edit_interval_seconds=getattr(
                     context.config.integrations.discord,
@@ -968,7 +988,7 @@ def main() -> None:
                 ),
                 initial_text=_CHAT_PROGRESS_MESSAGES["openclaw"],
             )
-            answer = await asyncio.to_thread(
+            answer = await offload(
                 lambda: CanaryChatEntry(
                     context.chat_entry, base_dir=context.config.base_dir
                 ).execute(
@@ -1083,6 +1103,7 @@ def main() -> None:
             return "answer generation is running"
         return None
 
+    @admit
     async def _run_warmup(*, trigger: str, force: bool = False) -> None:
         if not force:
             reason = _warmup_skip_reason()
@@ -1098,9 +1119,11 @@ def main() -> None:
                 return
             await warmup_lock.acquire()
         try:
-            result = await asyncio.to_thread(
+            result = await offload(
                 lambda: context.warmup.execute(WarmupRequest(trigger=trigger))
             )
+            if maintenance is not None and result.failed:
+                maintenance.fail()
             logger.info(
                 "Warmup completed. trigger=%s completed=%s skipped=%s failed=%s",
                 trigger,
@@ -1109,6 +1132,8 @@ def main() -> None:
                 result.failed,
             )
         except Exception:
+            if maintenance is not None:
+                maintenance.fail()
             logger.exception("Warmup failed. trigger=%s", trigger)
         finally:
             warmup_lock.release()
@@ -1135,7 +1160,7 @@ def main() -> None:
             kind="index",
             cancellation=CancellationToken(),
         )
-        task = asyncio.create_task(
+        task = spawn(
             _run_build_index_job(
                 job=job,
                 channel=None,
@@ -1152,19 +1177,48 @@ def main() -> None:
             state_store=auto_index_state_store,
             execute=_run_scheduled_index_job,
         )
-        await scheduler.run_forever()
+        if maintenance is None:
+            await scheduler.run_forever()
+        else:
+            await scheduler.run_forever(tick_guard=admit)
 
     @client.event
     async def on_ready() -> None:
+        if maintenance is not None and not await maintenance.wait_for_activation():
+            return
+        try:
+            await _start_jobs()
+        except Exception:
+            if maintenance is not None:
+                maintenance.fail()
+            raise
+
+    @admit
+    async def _start_jobs() -> None:
         nonlocal auto_index_task, periodic_warmup_task
+        if maintenance is not None:
+            auto_index_state_store.validate()
         logger.info("Logged in as %s", client.user)
         await _run_warmup(trigger="startup", force=True)
+        if maintenance is not None and not maintenance.accepting:
+            return
         if auto_index_task is None or auto_index_task.done():
-            auto_index_task = asyncio.create_task(_auto_index_loop())
+            auto_index_task = (
+                asyncio.create_task(_auto_index_loop())
+                if maintenance is None
+                else maintenance.supervise(_auto_index_loop(), enabled=auto_index_schedule.enabled)
+            )
         if periodic_warmup_task is None or periodic_warmup_task.done():
-            periodic_warmup_task = asyncio.create_task(_periodic_warmup_loop())
+            periodic_warmup_task = (
+                asyncio.create_task(_periodic_warmup_loop())
+                if maintenance is None
+                else maintenance.supervise(_periodic_warmup_loop(), enabled=int(context.config.ops.warmup_interval_minutes) > 0)
+            )
+        if maintenance is not None:
+            maintenance.mark_ready()
 
     @client.event
+    @ingress
     async def on_interaction(interaction: discord.Interaction) -> None:
         nonlocal indexing_job, evaluating_job
         if interaction.type != discord.InteractionType.application_command:
@@ -1205,7 +1259,7 @@ def main() -> None:
                 kind="index",
                 cancellation=CancellationToken(),
             )
-            job.task = asyncio.create_task(
+            job.task = spawn(
                 _run_build_index_job(
                     job=job,
                     channel=interaction.channel,
@@ -1236,7 +1290,7 @@ def main() -> None:
                 kind="eval",
                 cancellation=CancellationToken(),
             )
-            job.task = asyncio.create_task(
+            job.task = spawn(
                 _run_eval_job(job=job, channel=interaction.channel)
             )
             evaluating_job = job
@@ -1264,6 +1318,7 @@ def main() -> None:
             return
 
     @client.event
+    @ingress
     async def on_message(message: discord.Message) -> None:
         nonlocal indexing_job, evaluating_job
         if message.author == client.user:
@@ -1296,7 +1351,7 @@ def main() -> None:
                 kind="index",
                 cancellation=CancellationToken(),
             )
-            job.task = asyncio.create_task(
+            job.task = spawn(
                 _run_build_index_job(
                     job=job,
                     channel=message.channel,
@@ -1317,7 +1372,7 @@ def main() -> None:
                 kind="eval",
                 cancellation=CancellationToken(),
             )
-            job.task = asyncio.create_task(
+            job.task = spawn(
                 _run_eval_job(job=job, channel=message.channel)
             )
             evaluating_job = job
@@ -1395,7 +1450,7 @@ def main() -> None:
             owner_user_id=access_context.user_id,
             channel_id=channel_id,
         )
-        job.task = asyncio.create_task(
+        job.task = spawn(
             _run_chat(
                 job=job,
                 message=message,

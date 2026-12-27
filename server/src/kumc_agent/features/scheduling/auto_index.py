@@ -539,7 +539,11 @@ class AutoIndexScheduler:
             ),
         )
 
-    async def run_forever(self) -> None:
+    async def run_forever(
+        self,
+        *,
+        tick_guard: Callable[[Callable[[], Awaitable[str]]], Callable[[], Awaitable[str | None]]] | None = None,
+    ) -> None:
         logger.info(
             "Auto index scheduler started. owner=kumc enabled=%s time=%s "
             "weekdays=%s catch_up_minutes=%s",
@@ -551,8 +555,10 @@ class AutoIndexScheduler:
         if not self.schedule.enabled:
             logger.info("Auto index scheduler is disabled.")
             return
+        # Include claim, heartbeats, job and final state write in one admission.
+        tick = self.tick if tick_guard is None else tick_guard(self.tick)
         while True:
-            await self.tick()
+            await tick()
             await self._sleep(self.schedule.poll_interval_seconds)
 
     async def tick(self) -> str:
