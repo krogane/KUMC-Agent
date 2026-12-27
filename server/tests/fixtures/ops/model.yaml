@@ -1,0 +1,28 @@
+model:
+  root_dir: "model"
+  llm_dir: "model/llm"
+  embedding_dir: "model/embedding"
+  cross_encoder_dir: "model/cross-encoder"
+  ocr_dir: "model/ocr"
+# Synthetic profiles for the structured response and routing contracts.
+rag:
+  routing:
+    openai_model: "gpt-6-luna"
+    reasoning_effort: "none"
+    max_new_tokens: 2048
+  generation:
+    rag:
+      openai_model: "gpt-6.1-terra"
+      thinking_level: "low"
+    no_rag:
+      openai_model: "gpt-6.1-terra"
+      thinking_level: "none"
+    refusal:
+      openai_model: "gpt-6.1-terra"
+      thinking_level: "none"
+heavy:
+  openclaw_model: "openai/gpt-6.1-terra"
+  openclaw_reasoning_effort: "high"
+  rag:
+    openai_model: "gpt-6.1-terra"
+    reasoning_effort: "high"

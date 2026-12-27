@@ -1,0 +1,19 @@
+{
+  "id": "kumc-rag",
+  "name": "KUMC RAG Worker",
+  "description": "Query the broker-owned KUMC RAG worker without exposing its capability to the model.",
+  "version": "0.1.0",
+  "configSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "activation": {
+    "onStartup": true
+  },
+  "contracts": {
+    "tools": [
+      "kumc_rag_query"
+    ]
+  }
+}

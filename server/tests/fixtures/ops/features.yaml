@@ -1,0 +1,20 @@
+features:
+  rag: true
+  indexing: true
+  eval: true
+  http: false
+  recency_mode: "off"
+  sources:
+    drive: false
+    discord: false
+    hatenablog: false
+    crafters_colony: false
+  retrieval:
+    top_k: 5
+    dense_top_k: 5
+    sparse_top_k: 5
+    rerank_pool_size: 10
+    mmr_lambda: 0.5
+    recency_weight_soft: 0.2
+    recency_weight_hard: 0.5
+    recency_half_life_days: 30.0

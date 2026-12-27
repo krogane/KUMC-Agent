@@ -1,0 +1,6 @@
+# 記入用の雛形です。実際の値や個人情報はコミットしないでください。
+# null は未設定を示します。利用前に各項目の型と必須設定を確認してください。
+scheduler:
+  auto_index_enabled: null  # KUMC_AUTO_INDEX_ENABLED
+  auto_index_time: null  # KUMC_AUTO_INDEX_TIME
+  auto_index_weekdays: null  # KUMC_AUTO_INDEX_WEEKDAYS

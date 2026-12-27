@@ -1,0 +1,22 @@
+providers:
+  llm:
+    provider: "llama"
+    gemini_model: "gemini-x"
+    llama_model_path: ""
+    temperature: 0.0
+    max_output_tokens: 128
+    thinking_level: "minimal"
+    threads: 4
+    gpu_layers: 0
+  embeddings:
+    provider: "local"
+    model: "e5"
+    dimensions: 64
+  reranker:
+    model: "cross"
+    enabled: false
+  function_call:
+    enabled: false
+    provider: "gemini"
+    gemini_model: "gemini-x"
+    llama_model_path: ""

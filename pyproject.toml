@@ -13,3 +13,8 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+# This checkout contains two packages named kumc_agent and two test trees.
+# Run server/tests in its own Python process from server/.
+addopts = "--ignore=server"
