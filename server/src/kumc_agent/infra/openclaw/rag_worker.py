@@ -662,6 +662,15 @@ class OpenClawRagWorker:
                 and self._server_thread.is_alive()
             )
 
+    def maintenance_activity(self) -> tuple[bool, bool, bool]:
+        """Used, server thread alive, and all work accounted for as idle."""
+        with self._state_lock:
+            idle = self._lifecycle_state in (_WORKER_STOPPED, _WORKER_RUNNING) and not any((
+                self._executions, self._lingering_executions, self._active_tokens,
+                self._active_connections, self._grants, self._consumed_grants, self._handler_threads,
+            ))
+            return self._generation > 0, self.is_running, idle
+
     def stats_snapshot(self) -> dict[str, object]:
         with self._state_lock:
             admission = self._admission_controller

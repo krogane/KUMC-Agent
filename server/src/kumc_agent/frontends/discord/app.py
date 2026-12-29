@@ -421,7 +421,7 @@ def main(*, maintenance: MaintenanceGate | None = None) -> None:
     import discord
     from kumc_agent.frontends.discord.canary import CanaryChatEntry
 
-    # Default entry point stays unchanged. The private harness injects a gate.
+    managed = None
     if maintenance is None:
         startup = _check_discord_startup
         admit = lambda fn: fn
@@ -429,7 +429,16 @@ def main(*, maintenance: MaintenanceGate | None = None) -> None:
         spawn = asyncio.create_task
         offload = asyncio.to_thread
     else:
-        startup = lambda config: _check_discord_startup(config, quiet=True)
+        from kumc_agent.runtime.managed import ManagedGate
+
+        if isinstance(maintenance, ManagedGate):
+            managed = maintenance
+
+        def startup(config):
+            _check_discord_startup(config, quiet=True)
+            if managed is not None:
+                managed.preflight(config)
+
         admit = maintenance.admit
         ingress = maintenance.ingress
         spawn = maintenance.spawn
@@ -1134,7 +1143,8 @@ def main(*, maintenance: MaintenanceGate | None = None) -> None:
         except Exception:
             if maintenance is not None:
                 maintenance.fail()
-            logger.exception("Warmup failed. trigger=%s", trigger)
+            if managed is None:
+                logger.exception("Warmup failed. trigger=%s", trigger)
         finally:
             warmup_lock.release()
 
@@ -1184,21 +1194,25 @@ def main(*, maintenance: MaintenanceGate | None = None) -> None:
 
     @client.event
     async def on_ready() -> None:
-        if maintenance is not None and not await maintenance.wait_for_activation():
-            return
         try:
+            if managed is not None and not await managed.connect(client, context):
+                return
+            if maintenance is not None and not await maintenance.wait_for_activation():
+                return
             await _start_jobs()
         except Exception:
             if maintenance is not None:
                 maintenance.fail()
-            raise
+            if managed is None:
+                raise
 
     @admit
     async def _start_jobs() -> None:
         nonlocal auto_index_task, periodic_warmup_task
         if maintenance is not None:
             auto_index_state_store.validate()
-        logger.info("Logged in as %s", client.user)
+        if managed is None:
+            logger.info("Logged in as %s", client.user)
         await _run_warmup(trigger="startup", force=True)
         if maintenance is not None and not maintenance.accepting:
             return
@@ -1468,7 +1482,11 @@ def main(*, maintenance: MaintenanceGate | None = None) -> None:
         channel_generation_jobs[channel_id] = job
 
     try:
-        client.run(context.config.integrations.discord.bot_token, log_handler=None)
+        token = context.config.integrations.discord.bot_token
+        if managed is None:
+            client.run(token, log_handler=None)
+        else:
+            asyncio.run(managed.serve(client, token))
     finally:
         close_context = getattr(context, "close", None)
         if callable(close_context):
